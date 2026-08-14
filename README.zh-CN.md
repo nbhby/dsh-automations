@@ -36,19 +36,24 @@ POST /api/automations/runs/clear
 
 模板变量：`{{repo}} {{number}} {{title}} {{body}} {{labels}} {{actor}} {{htmlUrl}} {{headRef}} {{baseRef}} {{commentBody}} {{dir}} {{changes}} {{changeCount}} {{cwd}} {{now}} {{date}} {{time}}`（`{{changes}}` 为 file 触发的变化清单，每行 `[added|changed|deleted] 相对路径`）
 
-## 安装 / 卸载
+## 安装 / 卸载（一键，官方机制优先）
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1          # 安装
 powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -Remove  # 卸载
 ```
 
-安装做的事：把 `dsh-automations` 包拷贝到所有 DSH 的 `node_modules/@deepseek-ai/`（npx 缓存 + `~/.dsh/profiles` 共享 store），并在 `~/.dsh/profiles/web/cordis.patch.yml` 挂载一行：
+脚本自动完成（不硬编码任何用户名路径，任意 Windows 用户可用）：
 
-```yaml
-- insert:
-    - id: automations
-      name: '@deepseek-ai/dsh-automations'
+1. 自动定位 `dsh` CLI（PATH → npx 缓存通配）与 `pnpm`（PATH → corepack → `npm install -g pnpm` 到用户目录，无需管理员）；
+2. `npm pack` 打包成本地 tarball，再 `dsh plugin --profile web add <tarball>`——tarball 会让 pnpm 把包复制进 profile 的 `.pnpm` 虚拟 store（直接 `add <目录>` 只会 symlink 源目录，Node 解析符号链接后找不到 `@deepseek-ai/*` 依赖）；
+3. 包内的 bundle 声明（`dsh.bundle.patch` → `cordis.patch.yml`）自动挂载 `automations` 行到 `dsh.profile.bundles`；
+4. 找不到 `dsh`/`pnpm` 时回退为手动拷贝 + 用户 patch 行（`-UseFallback` 强制回退）。
+
+发布到 GitHub 后也可直接：
+
+```
+dsh plugin --profile web add github:<你的用户名>/dsh-automations#v0.3.0
 ```
 
 **之后必须重启 dsh web**（关闭启动器窗口 → 重新运行 启动DSH.bat）。

@@ -11,3 +11,4 @@ Thumbs.db
 
 # Test scratch
 .test-*
+.sandbox-home/

@@ -32,24 +32,26 @@ You want unattended work that is more than a reminder:
 
 ## Install
 
-Run the installer (or copy the package + patch row manually):
+One command — works on any Windows user (paths are resolved from `%USERPROFILE%` / `%LOCALAPPDATA%`, never hard-coded):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1
 ```
 
-The installer:
+The installer uses the **official `dsh plugin` mechanism** when possible:
 
-1. copies `dsh-automations` into every DSH `node_modules/@deepseek-ai/` store (npx cache + `~/.dsh/profiles` shared store), and
-2. appends the mount row to `~/.dsh/profiles/web/cordis.patch.yml`:
+1. Locates the `dsh` CLI (PATH, then the npx cache) and `pnpm` (PATH, then corepack, then `npm install -g pnpm` — user directory, no admin needed).
+2. Packs the package into a tarball (`npm pack`) so pnpm copies it into the profile's `.pnpm` virtual store — a plain `pnpm add <dir>` would *link* the source tree, which breaks runtime imports of `@deepseek-ai/*` after Node resolves the symlink.
+3. Runs `dsh plugin --profile web add <tarball>`; the bundle declaration (`dsh.bundle.patch` → `cordis.patch.yml`) makes the `automations` row mount automatically via `dsh.profile.bundles`.
+4. Falls back to a manual copy + patch row only when `dsh`/`pnpm` are unavailable (`-UseFallback` forces it).
 
-```yaml
-- insert:
-    - id: automations
-      name: '@deepseek-ai/dsh-automations'
+From GitHub once released:
+
+```powershell
+dsh plugin --profile web add github:<owner>/dsh-automations#v0.3.0
 ```
 
-Then **restart dsh web** (close the launcher window, rerun it). Uninstall with `-Remove`.
+Then **restart dsh web** (close the launcher window, rerun it). Remove with `install-automations.ps1 -Remove` (or `dsh plugin --profile web remove @dsh-external/dsh-automations`).
 
 ## Quick start
 

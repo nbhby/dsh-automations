@@ -1,0 +1,6 @@
+# dsh-automations bundle layer: mounts the Host engine (GitHub events /
+# cron / local file triggers, agent dispatch, report-back) and publishes
+# the Automations settings page for the Web client.
+- insert:
+  - id: automations
+    name: '@dsh-external/dsh-automations'
