@@ -1,0 +1,47 @@
+{
+  "name": "@deepseek-ai/dsh-automations",
+  "description": "Codex-style automations for DeepSeek Harness: GitHub events (webhook + polling), cron schedules, and local file-change triggers that dispatch coding agents and report results back.",
+  "version": "0.2.0",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "dsh-diy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/<your-name>/dsh-automations.git"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "cordis",
+    "automation",
+    "scheduled-tasks",
+    "github",
+    "webhook",
+    "cron",
+    "file-watch"
+  ],
+  "peerDependencies": {
+    "react": "^18.2.0",
+    "zod": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

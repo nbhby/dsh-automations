@@ -1,0 +1,13 @@
+# Dependencies / build output (none expected; this package ships plain ESM)
+node_modules/
+dist/
+*.log
+
+# Local editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Test scratch
+.test-*
