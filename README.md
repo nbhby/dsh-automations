@@ -61,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -Dsh
 From GitHub once released:
 
 ```powershell
-dsh plugin --profile web add github:<owner>/dsh-automations#v0.3.0
+dsh plugin --profile web add github:nbhby/dsh-automations#v0.3.0
 ```
 
 Then **restart dsh web** (close the launcher window, rerun it). Remove with `install-automations.ps1 -Remove` (or `dsh plugin --profile web remove @dsh-external/dsh-automations`).

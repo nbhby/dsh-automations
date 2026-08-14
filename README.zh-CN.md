@@ -66,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -Dsh
 发布到 GitHub 后也可直接：
 
 ```
-dsh plugin --profile web add github:<你的用户名>/dsh-automations#v0.3.0
+dsh plugin --profile web add github:nbhby/dsh-automations#v0.3.0
 ```
 
 **之后必须重启 dsh web**（关闭启动器窗口 → 重新运行 启动DSH.bat）。
