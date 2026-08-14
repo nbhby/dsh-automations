@@ -35,7 +35,11 @@
   "author": "dsh-diy",
   "repository": {
     "type": "git",
-    "url": "https://github.com/<your-name>/dsh-automations.git"
+    "url": "git+https://github.com/nbhby/dsh-automations.git"
+  },
+  "homepage": "https://github.com/nbhby/dsh-automations#readme",
+  "bugs": {
+    "url": "https://github.com/nbhby/dsh-automations/issues"
   },
   "keywords": [
     "dsh",
