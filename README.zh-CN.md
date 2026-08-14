@@ -45,10 +45,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -Rem
 
 脚本自动完成（不硬编码任何用户名路径，任意 Windows 用户可用）：
 
-1. 自动定位 `dsh` CLI（PATH → npx 缓存通配）与 `pnpm`（PATH → corepack → `npm install -g pnpm` 到用户目录，无需管理员）；
+1. 自动定位 `dsh` CLI（PATH → npx 缓存通配 → 当前 git clone checkout）与 `pnpm`（PATH → corepack → `npm install -g pnpm` 到用户目录，无需管理员）；
 2. `npm pack` 打包成本地 tarball，再 `dsh plugin --profile web add <tarball>`——tarball 会让 pnpm 把包复制进 profile 的 `.pnpm` 虚拟 store（直接 `add <目录>` 只会 symlink 源目录，Node 解析符号链接后找不到 `@deepseek-ai/*` 依赖）；
 3. 包内的 bundle 声明（`dsh.bundle.patch` → `cordis.patch.yml`）自动挂载 `automations` 行到 `dsh.profile.bundles`；
 4. 找不到 `dsh`/`pnpm` 时回退为手动拷贝 + 用户 patch 行（`-UseFallback` 强制回退）。
+
+**两种部署方式都支持**（npx 启动 / git clone 源码 checkout——模块解析锚点相同，都是 DSH 每次启动自动修复的 `profiles/node_modules` 依赖闭包）：
+
+```
+# npx 部署（默认，自动检测 CLI）
+powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1
+
+# git clone 部署：在 deepseek-harness checkout 目录里运行
+powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -DshBin pnpm-dsh
+
+# 或直接指定 CLI 入口
+powershell -NoProfile -ExecutionPolicy Bypass -File install-automations.ps1 -DshBin C:\path\to\dsh\lib\bin.js
+```
 
 发布到 GitHub 后也可直接：
 
@@ -63,3 +76,8 @@ dsh plugin --profile web add github:<你的用户名>/dsh-automations#v0.3.0
 - webhook 无 HMAC 签名校验（本地部署需自行保证入口可信；建议经 ngrok 等隧道并接受该风险）
 - 规则/配置在内存 + 磁盘（`~/.dsh/automations.json`），进程内热改即时保存；停止插件后不触发
 - 动态插件版（`auto-2`，会话内 cordis 实验）与本版并存时 webhook 路径相同；重启后动态版消失、本版接管
+
+## 致谢
+
+- **[titanwings/dsh-automation](https://github.com/titanwings/dsh-automation)**：本插件设计上借鉴了它的多个关键理念——durable 运行历史模型（定义快照、终态状态、重叠跳过）、无人值守运行的显式权限边界（只读 vs 工作区写、fail-closed 审批）、以及面向 Agent 的管理工具。两个项目都独立遵循 *Codex Scheduled tasks* 的产品模式（每次运行使用全新 Agent vs 回到原聊天）；本插件把触发模型扩展到了 GitHub 事件（webhook + 轮询）、cron 与本地文件变化，并支持把结果回写到 GitHub。
+- **Codex（OpenAI）**：启发两个项目的产品模式（Automations）。仅作模式参考，无代码复制。

@@ -24,7 +24,8 @@
 param(
     [string]$Profile = 'web',
     [switch]$Remove,
-    [switch]$UseFallback
+    [switch]$UseFallback,
+    [string]$DshBin = ''
 )
 
 # Keep going across native-command stderr noise (npm notices etc.); every
@@ -51,14 +52,30 @@ function Get-DshHome {
     return $dshDefault
 }
 
-# --- locate the dsh CLI entry (PATH first, then npx cache wildcard) ---
-function Find-DshBin {
+# --- locate the dsh CLI as an invocation array, e.g. @('node', $binJs) or
+#     @('pnpm', 'dsh') for a git-clone (source checkout) deployment ---
+function Find-DshInvoke {
+    if ($DshBin) {
+        if ($DshBin -eq 'pnpm-dsh' -or $DshBin -eq 'pnpm dsh') { return @('pnpm', 'dsh') }
+        if ($DshBin -like '*.js' -and (Test-Path $DshBin)) { return @('node', $DshBin) }
+        return @($DshBin)
+    }
     $cmd = Get-Command dsh -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
+    if ($cmd) { return @('dsh') }
     $candidates = @()
     Get-ChildItem (Join-Path $env:LOCALAPPDATA 'npm-cache\_npx\*\node_modules\@deepseek-ai\dsh\lib\bin.js') -ErrorAction SilentlyContinue |
         ForEach-Object { $candidates += $_.FullName }
-    foreach ($c in $candidates) { if (Test-Path $c) { return $c } }
+    foreach ($c in $candidates) { if (Test-Path $c) { return @('node', $c) } }
+    # git-clone deployment: running from inside a deepseek-harness checkout
+    $dir = Get-Location
+    for ($i = 0; $i -lt 4; $i++) {
+        $hasWorkspace = Test-Path (Join-Path $dir 'pnpm-workspace.yaml')
+        $hasStore = Test-Path (Join-Path $dir 'node_modules\.pnpm')
+        $pnpmOnPath = [bool](Get-Command pnpm -ErrorAction SilentlyContinue)
+        if ($hasWorkspace -and $hasStore -and $pnpmOnPath) { return @('pnpm', 'dsh') }
+        $dir = Split-Path $dir -Parent
+        if (-not $dir) { break }
+    }
     return $null
 }
 
@@ -111,10 +128,10 @@ $block = @"
 "@
 
 if ($Remove) {
-    $dshBin = Find-DshBin
-    if ($dshBin -and (Ensure-Pnpm)) {
-        Write-Step "removing via: node $dshBin plugin --profile $Profile remove $PackageName"
-        & node $dshBin plugin --profile $Profile remove $PackageName 2>&1 | Out-Host
+    $dshInvoke = Find-DshInvoke
+    if ($dshInvoke -and (Ensure-Pnpm)) {
+        Write-Step "removing via dsh plugin (profile $Profile)"
+        & $dshInvoke[0] @($dshInvoke[1..($dshInvoke.Count - 1)]) plugin --profile $Profile remove $PackageName 2>&1 | Out-Host
         if ($LASTEXITCODE -eq 0) { Write-Ok "removed via dsh plugin" }
         else { Write-Step "dsh plugin remove failed ($LASTEXITCODE); cleaning fallback artifacts" }
     }
@@ -140,10 +157,10 @@ if ($Remove) {
 # ---- install ----
 if (-not (Test-Path (Join-Path $src 'package.json'))) { Write-Err "package source not found: $src"; exit 1 }
 
-$dshBin = Find-DshBin
-if (-not $dshBin) { Write-Err 'dsh CLI not found (PATH or npx cache); install via the fallback below or put dsh on PATH'; $dshBin = $null }
+$dshInvoke = Find-DshInvoke
+if (-not $dshInvoke) { Write-Err 'dsh CLI not found (PATH / npx cache / current checkout); pass -DshBin <node bin.js path|pnpm-dsh>, or fall back with -UseFallback' }
 
-if ($dshBin -and -not $UseFallback -and (Ensure-Pnpm)) {
+if ($dshInvoke -and -not $UseFallback -and (Ensure-Pnpm)) {
     # pnpm links a LOCAL DIRECTORY dependency (link:) straight to the source,
     # and Node ESM resolves through that link to the source tree, where
     # @deepseek-ai/* cannot be found. Packing a tarball first makes pnpm copy
@@ -168,8 +185,8 @@ if ($dshBin -and -not $UseFallback -and (Ensure-Pnpm)) {
         }
     }
     if ($spec) {
-        Write-Step "installing via: node `"$dshBin`" plugin --profile $Profile add `"$spec`""
-        & node $dshBin plugin --profile $Profile add $spec 2>&1 | Out-Host
+        Write-Step "installing via dsh plugin (profile $Profile)"
+        & $dshInvoke[0] @($dshInvoke[1..($dshInvoke.Count - 1)]) plugin --profile $Profile add $spec 2>&1 | Out-Host
         if ($LASTEXITCODE -eq 0) {
             Write-Ok "installed via dsh plugin (bundle layer auto-mounted)"
             Write-Ok "Done. Restart dsh web to apply."
@@ -177,7 +194,7 @@ if ($dshBin -and -not $UseFallback -and (Ensure-Pnpm)) {
         }
         Write-Step "dsh plugin add failed ($LASTEXITCODE); falling back to manual copy"
     }
-} elseif (-not $dshBin) {
+} elseif (-not $dshInvoke) {
     Write-Step 'continuing with manual copy fallback'
 } else {
     Write-Step 'pnpm unavailable; continuing with manual copy fallback'
